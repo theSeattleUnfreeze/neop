@@ -76,9 +76,20 @@ export async function replaceTipUnspent(
     .where(and(eq(scriptTipState.scriptId, scriptId), eq(scriptTipState.tip, tip)));
   const liveKeys = new Set(unspent.map((u) => outpointKey(u.tx_hash, u.tx_pos)));
 
+  const priorByKey = new Map(
+    prior.map((row) => [outpointKey(row.outpointTxid, row.outpointVout), row])
+  );
   const spentByKey = new Map<
     string,
-    { txid: string; vout: number; confirmedHeight: number | null; confirmedAt: Date | null }
+    {
+      txid: string;
+      vout: number;
+      confirmedHeight: number | null;
+      confirmedAt: Date | null;
+      valueSats: bigint | null;
+      receivedHeight: number | null;
+      receivedAt: Date | null;
+    }
   >();
   for (const row of prior) {
     const key = outpointKey(row.outpointTxid, row.outpointVout);
@@ -89,14 +100,20 @@ export async function replaceTipUnspent(
         vout: row.outpointVout,
         confirmedHeight: row.confirmedHeight,
         confirmedAt: row.confirmedAt,
+        valueSats: row.valueSats,
+        receivedHeight: row.receivedHeight,
+        receivedAt: row.receivedAt,
       });
     } else if (row.status === "unspent") {
-      // Newly spent on this tip since the last sync.
+      // Newly spent on this tip since the last sync. Keep the amount and funding time.
       spentByKey.set(key, {
         txid: row.outpointTxid,
         vout: row.outpointVout,
         confirmedHeight: null,
         confirmedAt: null,
+        valueSats: row.valueSats,
+        receivedHeight: row.receivedHeight ?? row.confirmedHeight,
+        receivedAt: row.receivedAt ?? row.confirmedAt,
       });
     }
   }
@@ -104,6 +121,15 @@ export async function replaceTipUnspent(
   const rows = [];
   for (const u of unspent) {
     const stamp = await stampForHeight(u.height, times);
+    const prev = priorByKey.get(outpointKey(u.tx_hash, u.tx_pos));
+    const receivedAt =
+      prev?.receivedAt ??
+      (prev?.status === "unspent" ? prev.confirmedAt : null) ??
+      stamp.confirmedAt;
+    const receivedHeight =
+      prev?.receivedHeight ??
+      (prev?.status === "unspent" ? prev.confirmedHeight : null) ??
+      stamp.confirmedHeight;
     rows.push({
       scriptId,
       tip,
@@ -113,6 +139,8 @@ export async function replaceTipUnspent(
       valueSats: BigInt(u.value),
       confirmedHeight: stamp.confirmedHeight,
       confirmedAt: stamp.confirmedAt,
+      receivedHeight,
+      receivedAt,
     });
   }
   for (const spent of spentByKey.values()) {
@@ -129,9 +157,11 @@ export async function replaceTipUnspent(
       outpointTxid: spent.txid.toLowerCase(),
       outpointVout: spent.vout,
       status: "spent" as const,
-      valueSats: null,
+      valueSats: spent.valueSats,
       confirmedHeight: height,
       confirmedAt: at,
+      receivedHeight: spent.receivedHeight,
+      receivedAt: spent.receivedAt,
     });
   }
   // Header lookups finish before the delete, and the rewrite is one transaction,

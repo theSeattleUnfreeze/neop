@@ -11,22 +11,26 @@ const TUTORIALS = [
 
 export default function HowToPage() {
   return (
-    <div className="scoop-stack">
-      <section className="scoop-panel">
-        <h2>How to</h2>
-        <p className="muted">
+    <div className="guide">
+      <header className="guide-hero">
+        <p className="scoop-kicker">Guide</p>
+        <h2>What to do · in order</h2>
+        <p>
           Walkthroughs for work you do with Scoop on this machine. Scoop watches, catalogs, and
           prepares files. Signing and broadcasting stay in Sparrow, Shrike, and your node.
         </p>
-        <ul className="howto-index">
-          {TUTORIALS.map((item) => (
-            <li key={item.href}>
+      </header>
+      <ol className="guide-timeline">
+        {TUTORIALS.map((item, index) => (
+          <li key={item.href}>
+            <span>{index + 1}</span>
+            <div>
               <Link href={item.href}>{item.title}</Link>
               <p>{item.summary}</p>
-            </li>
-          ))}
-        </ul>
-      </section>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   );
 }

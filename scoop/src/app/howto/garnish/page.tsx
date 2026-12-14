@@ -2,10 +2,10 @@ import Link from "next/link";
 
 export default function GarnishHowToPage() {
   return (
-    <div className="scoop-stack howto">
-      <section className="scoop-panel">
-        <p className="muted">
-          <Link href="/howto">← How to</Link>
+    <div className="guide">
+      <header className="guide-hero">
+        <p className="scoop-kicker">
+          <Link href="/howto">Guide</Link>
         </p>
         <h2>Garnish Core PSBTs</h2>
         <p>
@@ -20,11 +20,54 @@ export default function GarnishHowToPage() {
           Open <Link href="/garnish">Garnish</Link> when the steps below are done. Scoop adds the
           output on this machine, then you download a new PSBT and sign that file.
         </p>
-      </section>
+      </header>
 
-      <section className="scoop-panel">
+      <div className="guide-triptych">
+        <article>
+          <h3>Before</h3>
+          <p>
+            Coins still unspent on both chains. One unsigned Sparrow PSBT per coin, with a single
+            payment and no signature yet.
+          </p>
+        </article>
+        <article>
+          <h3>Now</h3>
+          <p>
+            Garnish adds the OP_RETURN on this machine. Core needs{" "}
+            <span className="mono">datacarriersize=120</span> before it will relay the output.
+          </p>
+        </article>
+        <article>
+          <h3>Your next step</h3>
+          <p>
+            Sign the garnished file, broadcast it on Core, and send the Knots half only after those
+            Core spends are in a block.
+          </p>
+        </article>
+      </div>
+
+      <ol className="guide-timeline">
+        <li>
+          <span>1</span>
+          <div>One unsigned Core PSBT per coin</div>
+        </li>
+        <li>
+          <span>2</span>
+          <div>Let Core relay the garnish</div>
+        </li>
+        <li>
+          <span>3</span>
+          <div>Drop the files on Garnish</div>
+        </li>
+        <li>
+          <span>4</span>
+          <div>Sign, then broadcast on Core</div>
+        </li>
+      </ol>
+
+      <section className="guide-card">
         <h3>1. Build one unsigned Core PSBT per coin</h3>
-        <ol className="howto-steps">
+        <ol className="guide-steps">
           <li>
             On the wallet, use Needs split for outpoints that are still unspent on both chains.
             Plan one Core transaction for each of those coins. Sign every live outpoint of the
@@ -43,7 +86,7 @@ export default function GarnishHowToPage() {
         </ol>
       </section>
 
-      <section className="scoop-panel">
+      <section className="guide-card">
         <h3>2. Let Core relay the garnish</h3>
         <p>
           Bitcoin Core 28’s default datacarrier limit is 83 bytes, so the node will refuse to
@@ -58,9 +101,9 @@ export default function GarnishHowToPage() {
         </p>
       </section>
 
-      <section className="scoop-panel">
+      <section className="guide-card">
         <h3>3. Drop the files on Garnish</h3>
-        <ol className="howto-steps">
+        <ol className="guide-steps">
           <li>
             Go to <Link href="/garnish">Garnish</Link> and choose the unsigned PSBTs. Several
             files in one drop are fine. Each file is handled on its own.
@@ -79,7 +122,7 @@ export default function GarnishHowToPage() {
           </li>
         </ol>
         <p>Scoop stops on a file when any of these are true:</p>
-        <ul className="howto-steps">
+        <ul className="guide-steps">
           <li>It spends more than one input, or it is already signed.</li>
           <li>It already has an OP_RETURN, or it has any number of payment outputs other than one.</li>
           <li>The previous output amount is missing, or the payment would fall below dust after the extra fee.</li>
@@ -87,9 +130,9 @@ export default function GarnishHowToPage() {
         </ul>
       </section>
 
-      <section className="scoop-panel">
+      <section className="guide-card">
         <h3>4. Sign, then broadcast on Core</h3>
-        <ol className="howto-steps">
+        <ol className="guide-steps">
           <li>Sign the garnished file on the Coldcards. Sign the Shrike transactions for the Knots half in the same wave, before any broadcast.</li>
           <li>
             Broadcast the garnished transactions with Sparrow on the Core path. Knots will reject

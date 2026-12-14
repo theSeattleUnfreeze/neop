@@ -45,7 +45,8 @@ export function SplitChecklist({
   const latest = exposures[0] ?? null;
 
   return (
-    <section className="scoop-panel split-checklist">
+    <section className="scoop-panel split-checklist guide-card">
+      <p className="scoop-kicker">Before you broadcast</p>
       <h3>Split checklist</h3>
       <p>
         Replay risk is an outpoint that is unspent on both chains ({summary.replay}). An address
@@ -72,7 +73,7 @@ export function SplitChecklist({
           />
         </div>
       ) : null}
-      <ol>
+      <ol className="guide-steps">
         <li>
           Sign every live outpoint of this policy on a chain before you broadcast the first one.
           Pay a new policy. Leave no change on these keys.

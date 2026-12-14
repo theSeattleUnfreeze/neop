@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AccountCard } from "@/components/AccountCard";
+import { BalanceChart, type BalanceSeriesPayload } from "@/components/BalanceChart";
 import { WalletIntake } from "@/components/WalletIntake";
 import {
   readWalletsOverviewCache,
@@ -55,6 +56,8 @@ export function AccountsClient() {
   const [ready, setReady] = useState(snapshot.ready);
   const [refreshing, setRefreshing] = useState(false);
   const [adding, setAdding] = useState(false);
+  const [series, setSeries] = useState<BalanceSeriesPayload | null>(null);
+  const [seriesPending, setSeriesPending] = useState(true);
   const loadInFlight = useRef(false);
   const syncInFlight = useRef(false);
   const accountsRef = useRef(accounts);
@@ -77,9 +80,10 @@ export function AccountsClient() {
     setRefreshing(true);
     setError(null);
     try {
-      const [accRes, dashRes] = await Promise.all([
+      const [accRes, dashRes, seriesRes] = await Promise.all([
         fetch("/api/organizer/accounts"),
         fetch("/api/organizer/dashboard"),
+        fetch("/api/organizer/balances"),
       ]);
       const accJson = (await accRes.json().catch(() => ({}))) as {
         error?: string;
@@ -94,6 +98,10 @@ export function AccountsClient() {
         }[];
         portfolio?: Portfolio;
       };
+      if (seriesRes.ok) {
+        setSeries((await seriesRes.json()) as BalanceSeriesPayload);
+      }
+      setSeriesPending(false);
       if (!accRes.ok) {
         setError(accJson.error ?? "failed to load wallets");
         setReady(true);
@@ -139,6 +147,7 @@ export function AccountsClient() {
     } catch (e) {
       setError(e instanceof Error ? e.message : "failed to load wallets");
       setReady(true);
+      setSeriesPending(false);
     } finally {
       loadInFlight.current = false;
       setRefreshing(false);
@@ -193,7 +202,7 @@ export function AccountsClient() {
   const intakeOpen = ready && (adding || !hasWallets);
 
   return (
-    <div className="scoop-stack">
+    <div className="scoop-stack chirp-board">
       <section className="scoop-panel">
         <div className="section-head">
           <h2>Wallets</h2>
@@ -251,6 +260,9 @@ export function AccountsClient() {
               </strong>
             </div>
           </div>
+        ) : null}
+        {ready && hasWallets ? (
+          <BalanceChart mode="tips" series={series} pending={seriesPending} />
         ) : null}
       </section>
 

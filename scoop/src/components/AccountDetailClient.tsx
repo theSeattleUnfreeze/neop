@@ -4,6 +4,7 @@ import { startTransition, useCallback, useEffect, useMemo, useRef, useState } fr
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, RefreshCw } from "lucide-react";
+import { BalanceChart, type BalanceSeriesPayload } from "@/components/BalanceChart";
 import { CoinTable, type ScriptWitness } from "@/components/CoinTable";
 import { SplitChecklist } from "@/components/SplitChecklist";
 import { formatActivityStamp } from "@/lib/catalog/activity";
@@ -137,6 +138,8 @@ export function AccountDetailClient({ id }: Props) {
     }
   );
   const [balance, setBalance] = useState<Balance | null>(cached?.balance ?? null);
+  const [series, setSeries] = useState<BalanceSeriesPayload | null>(null);
+  const [seriesPending, setSeriesPending] = useState(true);
   const [lastReceived, setLastReceived] = useState<ActivityStampJson | null>(
     cached?.lastReceived ?? null
   );
@@ -244,6 +247,19 @@ export function AccountDetailClient({ id }: Props) {
     });
   }, [id]);
 
+  const loadSeries = useCallback(async () => {
+    setSeriesPending(true);
+    try {
+      const res = await fetch(`/api/organizer/balances?accountId=${id}`);
+      if (!res.ok) return;
+      setSeries((await res.json()) as BalanceSeriesPayload);
+    } catch {
+      // Keep the last drawn series.
+    } finally {
+      setSeriesPending(false);
+    }
+  }, [id]);
+
   const load = useCallback(async () => {
     setError(null);
     const res = await fetch(`/api/organizer/accounts/${id}`);
@@ -253,8 +269,9 @@ export function AccountDetailClient({ id }: Props) {
       return null;
     }
     applyPayload(json);
+    void loadSeries();
     return json.account as Account;
-  }, [id, applyPayload]);
+  }, [id, applyPayload, loadSeries]);
 
   const sync = useCallback(
     async (opts: { manual?: boolean } = {}) => {
@@ -317,6 +334,7 @@ export function AccountDetailClient({ id }: Props) {
     draftDirty.current = false;
     let cancelled = false;
     let timer: ReturnType<typeof setInterval> | null = null;
+    setSeries(null);
 
     void (async () => {
       const acc = await load();
@@ -399,7 +417,7 @@ export function AccountDetailClient({ id }: Props) {
   ];
 
   return (
-    <div className="scoop-stack">
+    <div className="scoop-stack chirp-board">
       <section className="scoop-panel">
         <p className="muted">
           <Link href="/wallets">← Wallets</Link>
@@ -418,6 +436,9 @@ export function AccountDetailClient({ id }: Props) {
                 {busy ? "Syncing…" : watching ? "Watching…" : "Sync now"}
               </button>
             ) : null}
+            <Link href={`/tasks?account=${account.id}`} className="scoop-btn ghost">
+              Add reminder
+            </Link>
           </div>
         </div>
         {error ? <p className="banner bad">{error}</p> : null}
@@ -473,6 +494,7 @@ export function AccountDetailClient({ id }: Props) {
             </div>
           </div>
         ) : null}
+        <BalanceChart mode="flavors" series={series} pending={seriesPending} />
 
         <div className="edit-fold">
           <button
@@ -579,6 +601,7 @@ export function AccountDetailClient({ id }: Props) {
             ) : null}
             <CoinTable
               rows={views[filter]}
+              accountId={account.id}
               scripts={scripts}
               explorers={explorers}
               onExplorersChange={setExplorers}

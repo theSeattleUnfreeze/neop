@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { and, desc, eq } from "drizzle-orm";
 import { serializeBigints } from "@/lib/catalog/balances";
+import { dateInputToDueAt, parseTaskAttachment } from "@/lib/organizer/taskReminders";
+import { organizerAccountExists, scriptIdForOutpoint } from "@/lib/organizer/taskWrite";
 
 export const runtime = "nodejs";
 
@@ -51,24 +53,45 @@ export async function POST(req: Request) {
   const body = (await req.json()) as {
     title?: string;
     body?: string;
-    accountId?: number;
+    accountId?: number | null;
     dueAt?: string | null;
+    outpoint?: string | null;
   };
   if (!body.title?.trim()) {
     return NextResponse.json({ error: "title required" }, { status: 400 });
   }
+  const dueAt = body.dueAt ? dateInputToDueAt(body.dueAt) : null;
+  if (!dueAt) {
+    return NextResponse.json({ error: "due date required (YYYY-MM-DD)" }, { status: 400 });
+  }
+  const attachment = parseTaskAttachment({
+    accountId: body.accountId,
+    outpoint: body.outpoint,
+  });
+  if (!attachment.ok) {
+    return NextResponse.json({ error: attachment.error }, { status: 400 });
+  }
   const { createDb } = await import("@/lib/db/client");
   const { organizerTasks } = await import("@/lib/db/schema");
   const db = createDb();
+  if (attachment.accountId && !(await organizerAccountExists(db, attachment.accountId))) {
+    return NextResponse.json({ error: "wallet not found" }, { status: 400 });
+  }
+  const outpoint = attachment.outpoint;
   const [task] = await db
     .insert(organizerTasks)
     .values({
       title: body.title.trim(),
       body: body.body ?? "",
-      accountId: body.accountId ?? null,
+      accountId: attachment.accountId,
       kind: "manual",
       status: "open",
-      dueAt: body.dueAt ? new Date(body.dueAt) : null,
+      dueAt,
+      metadata: outpoint ? { txid: outpoint.txid, vout: String(outpoint.vout) } : null,
+      scriptId:
+        outpoint && attachment.accountId
+          ? await scriptIdForOutpoint(db, attachment.accountId, outpoint.txid, outpoint.vout)
+          : null,
     })
     .returning();
   return NextResponse.json({ task: serializeBigints(task) }, { status: 201 });

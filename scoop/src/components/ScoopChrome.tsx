@@ -14,6 +14,11 @@ import {
   Wallet,
 } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
+import {
+  TaskReminderBanner,
+  TaskReminderBell,
+  TaskReminderProvider,
+} from "./TaskReminders";
 
 const NAV = [
   { href: "/", label: "Dashboard", Icon: LayoutDashboard, exact: true },
@@ -27,6 +32,14 @@ const NAV = [
 ];
 
 export function ScoopChrome({ children }: { children: React.ReactNode }) {
+  return (
+    <TaskReminderProvider>
+      <ScoopFrame>{children}</ScoopFrame>
+    </TaskReminderProvider>
+  );
+}
+
+function ScoopFrame({ children }: { children: React.ReactNode }) {
   const path = usePathname();
   return (
     <div className="scoop-shell">
@@ -35,13 +48,16 @@ export function ScoopChrome({ children }: { children: React.ReactNode }) {
           <IceCreamCone size={28} strokeWidth={2.25} aria-hidden />
           <div>
             <p className="scoop-kicker">Neapolitan</p>
-            <h1>Scoop</h1>
+            <h1 className="scoop-wordmark">Scoop</h1>
           </div>
         </div>
         <p className="scoop-tagline">
           Dual-tip catalog on localhost. No keys. The Stack page can start the local node and indexer.
         </p>
-        <ThemeToggle />
+        <div className="header-tools">
+          <TaskReminderBell />
+          <ThemeToggle />
+        </div>
       </header>
       <nav className="scoop-nav" aria-label="Modes">
         {NAV.map(({ href, label, Icon, exact }) => {
@@ -56,6 +72,7 @@ export function ScoopChrome({ children }: { children: React.ReactNode }) {
           );
         })}
       </nav>
+      <TaskReminderBanner />
       <p className="scoop-backup-note">
         Wallets live in Scoop’s local database. Clearing this browser does not remove them.{" "}
         <Link href="/backup">Save an encrypted backup</Link> on your disk so you can restore them.

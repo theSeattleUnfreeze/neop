@@ -1,6 +1,7 @@
 "use client";
 
 import { memo, useMemo } from "react";
+import Link from "next/link";
 import { formatActivityStamp } from "@/lib/catalog/activity";
 import type { CatalogFilter } from "@/lib/catalog/presence";
 import { filterCatalogRows } from "@/lib/catalog/presence";
@@ -85,6 +86,7 @@ export const CoinTable = memo(function CoinTable({
   explorers = { core: DEFAULT_EXPLORER_CORE, knots: DEFAULT_EXPLORER_KNOTS },
   onExplorersChange,
   highlightOutpoint = null,
+  accountId = null,
 }: {
   rows: Row[];
   filter?: CatalogFilter;
@@ -93,6 +95,7 @@ export const CoinTable = memo(function CoinTable({
   explorers?: ExplorerBases;
   onExplorersChange?: (next: ExplorerBases) => void;
   highlightOutpoint?: { txid: string; vout: number } | null;
+  accountId?: number | null;
 }) {
   const shown = useMemo(() => {
     const byScript = new Map(scripts.map((s) => [s.id, s]));
@@ -140,6 +143,7 @@ export const CoinTable = memo(function CoinTable({
               explorers={explorers}
               onExplorersChange={onExplorersChange}
               highlightOutpoint={highlightOutpoint}
+              accountId={accountId}
             />
           ))}
         </tbody>
@@ -153,6 +157,7 @@ function GroupRows({
   explorers,
   onExplorersChange,
   highlightOutpoint,
+  accountId,
 }: {
   group: {
     scriptId: number;
@@ -165,6 +170,7 @@ function GroupRows({
   explorers: ExplorerBases;
   onExplorersChange?: (next: ExplorerBases) => void;
   highlightOutpoint?: { txid: string; vout: number } | null;
+  accountId?: number | null;
 }) {
   return (
     <>
@@ -203,6 +209,14 @@ function GroupRows({
         >
           <td className="mono">
             {r.txid.slice(0, 8)}…:{r.vout}
+            {accountId != null ? (
+              <Link
+                className="coin-remind"
+                href={`/tasks?account=${accountId}&outpoint=${encodeURIComponent(`${r.txid.toLowerCase()}:${r.vout}`)}`}
+              >
+                Remind
+              </Link>
+            ) : null}
           </td>
           <td className="muted">
             {formatActivityStamp({ height: r.receivedHeight, at: r.receivedAt })}

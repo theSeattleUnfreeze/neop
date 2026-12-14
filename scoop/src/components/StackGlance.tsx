@@ -50,8 +50,9 @@ export function StackGlance({ labels, endpoints, rows, pending, busyIds, onSelec
   return (
     <div className="stack-glance">
       <p className="muted stack-glance-note">
-        Indexers sit on the nodes. Scoop watches both Fulcrum servers. Solid is up, striped is down,
-        tinted outline is busy, dashed is still checking. Click a shape for its paths.
+        Indexers sit on the nodes. Scoop watches both Fulcrum servers. A filled shape is up, stripes
+        are down, a tinted outline is busy, and a dashed outline is still checking. Click a shape
+        for its paths.
       </p>
       <div className="stack-lanes">
         {LANES.map((lane) => (

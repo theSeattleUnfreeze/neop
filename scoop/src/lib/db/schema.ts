@@ -213,9 +213,14 @@ export const scriptTipState = pgTable(
     outpointVout: integer("outpoint_vout").notNull(),
     status: tipStateStatusEnum("status").notNull(),
     valueSats: bigint("value_sats", { mode: "bigint" }),
-    /** Confirming block height from Electrum (0 = mempool). */
+    /** Funding block. Kept after the coin is spent so balance history can start here. */
+    receivedHeight: integer("received_height"),
+    receivedAt: timestamp("received_at", { withTimezone: true }),
+    /**
+     * Unspent: funding block. Spent: the spend block. 0 height means mempool.
+     * Receive time for a spent coin lives in receivedAt.
+     */
     confirmedHeight: integer("confirmed_height"),
-    /** Wall time of that block header, when Scoop resolved it. */
     confirmedAt: timestamp("confirmed_at", { withTimezone: true }),
     lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).notNull().defaultNow(),
   },

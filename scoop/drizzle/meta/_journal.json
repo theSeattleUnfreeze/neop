@@ -57,6 +57,13 @@
       "when": 1725000000007,
       "tag": "0007_wallet_labels",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1725000000008,
+      "tag": "0008_tip_received",
+      "breakpoints": true
     }
   ]
 }
