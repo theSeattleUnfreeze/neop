@@ -1,7 +1,9 @@
 import { inArray } from "drizzle-orm";
 import {
+  collapseBalanceEvents,
   earliestInterval,
   stepsFromIntervals,
+  type BalanceEvent,
   type BalanceInterval,
   type BalanceStep,
 } from "@/lib/catalog/balanceSeries";
@@ -21,7 +23,28 @@ export type BalanceHistory = {
     coreTotal: string;
     knotsTotal: string;
   }>;
+  events: Array<{
+    t: string;
+    kind: "receive" | "spend";
+    tip: "core" | "knots";
+    txid: string | null;
+    accountId: number;
+    valueSats: string;
+    walletLabel: string;
+  }>;
 };
+
+function serializeEvent(event: BalanceEvent) {
+  return {
+    t: new Date(event.t).toISOString(),
+    kind: event.kind,
+    tip: event.tip,
+    txid: event.txid,
+    accountId: event.accountId,
+    valueSats: event.valueSats.toString(),
+    walletLabel: event.walletLabel,
+  };
+}
 
 function serializeStep(step: BalanceStep) {
   return {
@@ -35,15 +58,18 @@ function serializeStep(step: BalanceStep) {
 }
 
 /**
- * Coin intervals for the stacked balance charts.
- * Electrum rows come from tip state. Manual wallets are a flat estimate from the day they were added.
- * A tip that did not answer is left out, so the chart does not draw a fake zero.
+ * Coin intervals for the balance charts.
+ * Electrum rows come from stored tip state, including after a tip stops answering.
+ * Manual wallets are a flat estimate from the day they were added.
+ * coreKnown and knotsKnown report the last live sync. They do not erase history.
  */
 export async function loadBalanceHistory(
   db: ScoopDb,
   accountId: number | null
 ): Promise<BalanceHistory> {
-  const { organizerAccounts, scriptTipState, watchedScripts } = await import("@/lib/db/schema");
+  const { organizerAccounts, scriptTipState, spendEvents, watchedScripts } = await import(
+    "@/lib/db/schema"
+  );
   const accounts = await db.select().from(organizerAccounts);
   const scoped = accountId == null ? accounts : accounts.filter((a) => a.id === accountId);
   const tips = await loadTipKnowledge(db);
@@ -66,13 +92,32 @@ export async function loadBalanceHistory(
   const tipRows = scriptIds.length
     ? await db.select().from(scriptTipState).where(inArray(scriptTipState.scriptId, scriptIds))
     : [];
+  const spendRows = scriptIds.length
+    ? await db
+        .select({
+          scriptId: spendEvents.scriptId,
+          tip: spendEvents.tip,
+          txid: spendEvents.txid,
+          prevTxid: spendEvents.prevTxid,
+          prevVout: spendEvents.prevVout,
+        })
+        .from(spendEvents)
+        .where(inArray(spendEvents.scriptId, scriptIds))
+    : [];
+  const spendTxByPrev = new Map<string, string>();
+  for (const row of spendRows) {
+    spendTxByPrev.set(
+      `${row.scriptId}:${row.tip}:${row.prevTxid.toLowerCase()}:${row.prevVout}`,
+      row.txid.toLowerCase()
+    );
+  }
+  const labelByAccount = new Map(scoped.map((account) => [account.id, account.label || "Wallet"]));
 
   const intervals: BalanceInterval[] = [];
+  const rawEvents: BalanceEvent[] = [];
   for (const row of tipRows) {
     if (row.valueSats == null) continue;
     if (row.status === "absent") continue;
-    if (row.tip === "core" && !coreKnown) continue;
-    if (row.tip === "knots" && !knotsKnown) continue;
     const script = scripts.find((s) => s.id === row.scriptId);
     if (!script) continue;
     const owner = organizerByWatch.get(script.accountId);
@@ -82,14 +127,39 @@ export async function loadBalanceHistory(
     if (!receivedAt) continue;
     const spentAt = row.status === "spent" ? row.confirmedAt : null;
     if (row.status === "spent" && !spentAt) continue;
+    const outpointTxid = row.outpointTxid.toLowerCase();
     intervals.push({
       accountId: owner,
-      key: `${row.outpointTxid.toLowerCase()}:${row.outpointVout}`,
+      key: `${outpointTxid}:${row.outpointVout}`,
       tip: row.tip,
       valueSats: row.valueSats,
       receivedAt,
       spentAt,
     });
+    const walletLabel = labelByAccount.get(owner) ?? "Wallet";
+    rawEvents.push({
+      t: receivedAt.getTime(),
+      kind: "receive",
+      tip: row.tip,
+      txid: outpointTxid,
+      accountId: owner,
+      valueSats: row.valueSats,
+      walletLabel,
+    });
+    if (spentAt) {
+      rawEvents.push({
+        t: spentAt.getTime(),
+        kind: "spend",
+        tip: row.tip,
+        txid:
+          spendTxByPrev.get(
+            `${row.scriptId}:${row.tip}:${outpointTxid}:${row.outpointVout}`
+          ) ?? null,
+        accountId: owner,
+        valueSats: row.valueSats,
+        walletLabel,
+      });
+    }
   }
 
   for (const account of scoped) {
@@ -125,5 +195,6 @@ export async function loadBalanceHistory(
     knotsKnown,
     estimate: manualOnly,
     steps: stepsFromIntervals(intervals).map(serializeStep),
+    events: collapseBalanceEvents(rawEvents).map(serializeEvent),
   };
 }

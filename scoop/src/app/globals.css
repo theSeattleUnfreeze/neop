@@ -1725,7 +1725,7 @@ select {
   margin-top: 0;
 }
 
-/* Wallet board — chirp stat strip and stacked chart */
+/* Wallet board — chirp stat strip and balance chart */
 
 .chirp-board .scoop-panel h2 {
   font-weight: 500;
@@ -1775,6 +1775,32 @@ select {
   color: var(--scoop-muted);
 }
 
+button.balance-now {
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  color: var(--scoop-muted);
+}
+
+button.balance-now:hover {
+  border-color: color-mix(in srgb, var(--scoop-fg) 40%, var(--scoop-border));
+}
+
+button.balance-now.series-core:not(.is-off) {
+  background: color-mix(in srgb, var(--scoop-core) 34%, var(--scoop-bg));
+  border-color: color-mix(in srgb, var(--scoop-core) 62%, var(--scoop-border));
+}
+
+button.balance-now.series-knots:not(.is-off) {
+  background: color-mix(in srgb, var(--scoop-knots) 34%, var(--scoop-bg));
+  border-color: color-mix(in srgb, var(--scoop-knots) 62%, var(--scoop-border));
+}
+
+button.balance-now.series-both:not(.is-off) {
+  background: color-mix(in srgb, var(--scoop-both-series) 34%, var(--scoop-bg));
+  border-color: color-mix(in srgb, var(--scoop-both-series) 62%, var(--scoop-border));
+}
+
 .balance-now strong {
   font-size: 0.95rem;
   letter-spacing: 0;
@@ -1794,7 +1820,6 @@ select {
 .balance-now.series-core i { background: var(--scoop-core); }
 .balance-now.series-knots i { background: var(--scoop-knots); }
 .balance-now.series-both i { background: var(--scoop-both-series); }
-.balance-now.is-unknown { letter-spacing: 0.04em; }
 
 .balance-windows {
   display: flex;
@@ -1840,18 +1865,118 @@ select {
   font-family: var(--scoop-font-mono);
 }
 
-.balance-chart .series-core .balance-line { stroke: var(--scoop-core); }
-.balance-chart .series-knots .balance-line { stroke: var(--scoop-knots); }
-.balance-chart .series-both .balance-line { stroke: var(--scoop-both-series); }
-.balance-chart .series-core .balance-fill { fill: color-mix(in srgb, var(--scoop-core) 24%, transparent); }
-.balance-chart .series-knots .balance-fill { fill: color-mix(in srgb, var(--scoop-knots) 22%, transparent); }
-.balance-chart .series-both .balance-fill { fill: color-mix(in srgb, var(--scoop-both-series) 22%, transparent); }
+.balance-chart .balance-line.series-core { stroke: var(--scoop-core); }
+.balance-chart .balance-line.series-knots { stroke: var(--scoop-knots); }
+.balance-chart .balance-line.series-both { stroke: var(--scoop-both-series); }
+.balance-chart .balance-fill.series-core { fill: color-mix(in srgb, var(--scoop-core) 24%, transparent); }
+.balance-chart .balance-fill.series-knots { fill: color-mix(in srgb, var(--scoop-knots) 22%, transparent); }
+.balance-chart .balance-fill.series-both { fill: color-mix(in srgb, var(--scoop-both-series) 22%, transparent); }
 
 .balance-line {
   fill: none;
   stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
+}
+
+.balance-plot {
+  position: relative;
+}
+
+.balance-chart-svg {
+  cursor: crosshair;
+}
+
+.balance-axis-x {
+  font-size: 9px;
+}
+
+.balance-guide {
+  stroke: var(--scoop-muted);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+
+.balance-event {
+  fill: var(--scoop-fg);
+  stroke: var(--scoop-bg);
+  stroke-width: 1;
+}
+
+.balance-event.series-core { fill: var(--scoop-core); }
+.balance-event.series-knots { fill: var(--scoop-knots); }
+.balance-event.series-both { fill: var(--scoop-both-series); }
+
+.balance-tip {
+  position: absolute;
+  top: 0.35rem;
+  z-index: 2;
+  min-width: 14rem;
+  max-width: 22rem;
+  padding: 0.45rem 0.55rem;
+  border: 1px solid var(--scoop-border);
+  background: color-mix(in srgb, var(--scoop-panel) 92%, black);
+  color: var(--scoop-fg);
+  font-size: 0.75rem;
+  line-height: 1.35;
+}
+
+.balance-tip-when {
+  margin: 0 0 0.3rem;
+  color: var(--scoop-muted);
+}
+
+.balance-tip ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.balance-tip li {
+  display: grid;
+  gap: 0.1rem;
+  margin-top: 0.35rem;
+}
+
+.balance-tip a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.balance-tip-more {
+  margin: 0.35rem 0 0;
+  color: var(--scoop-muted);
+}
+
+.tx-page .tx-id {
+  font-size: 0.85rem;
+}
+
+.tx-amount {
+  font-size: 1.05rem;
+}
+
+.tx-block h3 {
+  margin: 0.8rem 0 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--scoop-muted);
+}
+
+.tx-parties {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tx-parties li {
+  display: grid;
+  gap: 0.15rem;
+  padding: 0.35rem 0;
+  border-top: 1px solid var(--scoop-border);
 }
 
 .sr-only {

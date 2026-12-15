@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
+  axisTicks,
+  collapseBalanceEvents,
   defaultWindow,
   earliestInterval,
   sampleSteps,
@@ -122,5 +124,42 @@ describe("balance snapshots", () => {
     assert.equal(last.coreTotal, 10);
     const atReceive = samples.find((s) => s.t === received.getTime());
     assert.equal(atReceive?.coreTotal, 10);
+  });
+});
+
+describe("chart events and dates", () => {
+  it("adds coins that move in one transaction", () => {
+    const t = at("2026-11-26T21:19:41Z").getTime();
+    const collapsed = collapseBalanceEvents([
+      {
+        t,
+        kind: "spend",
+        tip: "knots",
+        txid: "aa".repeat(32),
+        accountId: 1,
+        valueSats: 40n,
+        walletLabel: "Home",
+      },
+      {
+        t,
+        kind: "spend",
+        tip: "knots",
+        txid: "aa".repeat(32),
+        accountId: 1,
+        valueSats: 60n,
+        walletLabel: "Home",
+      },
+    ]);
+    assert.equal(collapsed.length, 1);
+    assert.equal(collapsed[0].valueSats, 100n);
+  });
+
+  it("labels the axis with dates", () => {
+    const start = at("2026-11-01T00:00:00Z");
+    const end = at("2026-11-30T00:00:00Z");
+    const ticks = axisTicks(start, end, "30d");
+    assert.ok(ticks.length >= 2);
+    assert.match(ticks[0].label, /Nov/);
+    assert.notEqual(ticks[0].label, ticks[ticks.length - 1].label);
   });
 });

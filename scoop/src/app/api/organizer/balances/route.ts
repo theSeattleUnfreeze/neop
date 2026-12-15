@@ -3,7 +3,7 @@ import { loadBalanceHistory } from "@/lib/organizer/balanceHistory";
 
 export const runtime = "nodejs";
 
-/** Stacked balance steps for the wallet index, or one wallet when accountId is set. */
+/** Balance steps for the wallet index, or one wallet when accountId is set. */
 export async function GET(req: Request) {
   if (!process.env.SCOOP_DATABASE_URL) {
     return NextResponse.json(

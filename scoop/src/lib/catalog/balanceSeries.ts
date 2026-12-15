@@ -1,5 +1,5 @@
 /**
- * Stacked balance series from coin intervals.
+ * Balance series from coin intervals. Each chain is its own total.
  * A coin on both tips counts in each tip total, and once in the "both" flavor.
  */
 
@@ -140,10 +140,8 @@ export function sampleSteps(
   const times = new Set<number>([startMs, endMs]);
   const span = Math.max(1, endMs - startMs);
   for (let i = 0; i <= count; i++) times.add(startMs + (span * i) / count);
-  if (steps.length <= 160) {
-    for (const step of steps) {
-      if (step.t >= startMs && step.t <= endMs) times.add(step.t);
-    }
+  for (const step of steps) {
+    if (step.t >= startMs && step.t <= endMs) times.add(step.t);
   }
   const sortedSteps = [...steps].sort((a, b) => a.t - b.t);
   const at = (t: number): BalanceStep => {
@@ -173,4 +171,68 @@ export function sampleSteps(
         knotsTotal: num(step.knotsTotal),
       };
     });
+}
+
+export type BalanceEvent = {
+  t: number;
+  kind: "receive" | "spend";
+  tip: "core" | "knots";
+  /** Funding txid for a receive, spending txid for a spend. Null when the spend was not recorded. */
+  txid: string | null;
+  accountId: number;
+  valueSats: bigint;
+  walletLabel: string;
+};
+
+/** Coins that move in the same transaction share one chart point. */
+export function collapseBalanceEvents(events: BalanceEvent[]): BalanceEvent[] {
+  const grouped = new Map<string, BalanceEvent>();
+  for (const event of events) {
+    const key = [event.t, event.kind, event.tip, event.txid ?? "", event.accountId].join("|");
+    const prev = grouped.get(key);
+    if (!prev) grouped.set(key, { ...event });
+    else prev.valueSats += event.valueSats;
+  }
+  return [...grouped.values()].sort(
+    (a, b) => a.t - b.t || a.tip.localeCompare(b.tip) || a.kind.localeCompare(b.kind)
+  );
+}
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function formatAxisTick(date: Date, windowId: WindowId, spanMs: number): string {
+  const mon = MONTHS[date.getUTCMonth()];
+  const day = date.getUTCDate();
+  const year = date.getUTCFullYear();
+  if (windowId === "24h" || spanMs <= 36 * 60 * 60 * 1000) {
+    const hour = String(date.getUTCHours()).padStart(2, "0");
+    const minute = String(date.getUTCMinutes()).padStart(2, "0");
+    return `${hour}:${minute}`;
+  }
+  if (windowId === "1y" || windowId === "all" || spanMs > 120 * 24 * 60 * 60 * 1000) {
+    return `${mon} ${year}`;
+  }
+  return `${mon} ${day}`;
+}
+
+/** A few date labels across the window. Duplicate labels are dropped. */
+export function axisTicks(
+  start: Date,
+  end: Date,
+  windowId: WindowId
+): { t: number; label: string }[] {
+  const startMs = start.getTime();
+  const endMs = Math.max(startMs + 1, end.getTime());
+  const span = endMs - startMs;
+  const count = span < 36 * 60 * 60 * 1000 ? 4 : 5;
+  const ticks: { t: number; label: string }[] = [];
+  let prev = "";
+  for (let i = 0; i < count; i++) {
+    const t = startMs + (span * i) / (count - 1);
+    const label = formatAxisTick(new Date(t), windowId, span);
+    if (label === prev) continue;
+    prev = label;
+    ticks.push({ t, label });
+  }
+  return ticks;
 }
