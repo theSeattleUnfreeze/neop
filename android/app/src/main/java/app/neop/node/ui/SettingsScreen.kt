@@ -13,6 +13,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -22,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import app.neop.node.settings.PairingLink
 import app.neop.node.settings.RpcSettings
 
 @Composable
@@ -30,6 +32,11 @@ fun SettingsScreen(
     storeError: String?,
     onSave: (RpcSettings) -> String?,
     onForget: () -> Unit,
+    pairing: PairingLink?,
+    pairingError: String?,
+    onPairingConsumed: () -> Unit,
+    onDismissPairingError: () -> Unit,
+    onScan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var url by rememberSaveable(current.url) { mutableStateOf(current.url) }
@@ -37,16 +44,38 @@ fun SettingsScreen(
     // The password is not saved in instance state, only in the encrypted store.
     var password by remember(current.password) { mutableStateOf(current.password) }
     var error by remember { mutableStateOf<String?>(null) }
+    var fromCode by remember { mutableStateOf(false) }
+
+    // A code only fills the form. The person checks the address and taps Save.
+    LaunchedEffect(pairing) {
+        if (pairing != null) {
+            url = pairing.url
+            user = pairing.user
+            password = pairing.password
+            error = null
+            fromCode = true
+            onPairingConsumed()
+        }
+    }
 
     Column(
         modifier.verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
+        Section("Pair with Scoop") {
+            Text("Scoop's Stack page can show a QR with this node's address and login. Scan it, check the address below, then save.")
+            Button(onClick = {
+                onDismissPairingError()
+                onScan()
+            }) { Text("Scan QR") }
+            pairingError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            if (fromCode) Text("Filled from a pairing code. Check the address, then tap Save and connect.")
+        }
         Section("Node RPC") {
             Text("The node to read from. Use your PC's LAN address now, or 127.0.0.1 once Knots runs on this phone.")
             OutlinedTextField(
                 value = url,
-                onValueChange = { url = it },
+                onValueChange = { url = it; fromCode = false },
                 label = { Text("Node URL") },
                 placeholder = { Text("http://192.168.1.20:48332") },
                 singleLine = true,

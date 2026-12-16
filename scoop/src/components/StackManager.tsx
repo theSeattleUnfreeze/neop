@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { PairPhone } from "@/components/PairPhone";
 import { StackGlance } from "@/components/StackGlance";
 import { StackRecover, type StackDiagnosisView } from "@/components/StackRecover";
 import { StackServiceEditor } from "@/components/StackServiceEditor";
@@ -205,6 +206,7 @@ export function StackManager() {
           </button>
         </div>
       </section>
+      <PairPhone />
       {!statusPending ? (
         <StackRecover
           diagnoses={diagnoses}

@@ -10,6 +10,7 @@ import app.neop.node.rpc.RpcClient
 import app.neop.node.rpc.RpcException
 import app.neop.node.rpc.RpcHostPolicy
 import app.neop.node.settings.EncryptedRpcSettingsStore
+import app.neop.node.settings.PairingLink
 import app.neop.node.settings.RpcSettings
 import app.neop.node.settings.RpcSettingsStore
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,36 @@ class NodeViewModel(app: Application) : AndroidViewModel(app) {
     fun stop() {
         pollJob?.cancel()
         pollJob = null
+    }
+
+    private val _pairing = MutableStateFlow<PairingLink?>(null)
+
+    /** A scanned or opened pairing code waiting to fill the Settings form. Never saved on its own. */
+    val pairing: StateFlow<PairingLink?> = _pairing.asStateFlow()
+
+    private val _pairingError = MutableStateFlow<String?>(null)
+    val pairingError: StateFlow<String?> = _pairingError.asStateFlow()
+
+    /** Takes the text of a QR or a neop:// link. Only offers it to the form; connecting needs a tap on Save. */
+    fun offerPairing(text: String) {
+        when (val parsed = PairingLink.parse(text)) {
+            is PairingLink.Parsed.Ok -> {
+                _pairing.value = parsed.link
+                _pairingError.value = null
+            }
+            is PairingLink.Parsed.Invalid -> {
+                _pairing.value = null
+                _pairingError.value = parsed.reason
+            }
+        }
+    }
+
+    fun pairingConsumed() {
+        _pairing.value = null
+    }
+
+    fun clearPairingError() {
+        _pairingError.value = null
     }
 
     /** Returns an error message, or null when the settings were accepted. */
