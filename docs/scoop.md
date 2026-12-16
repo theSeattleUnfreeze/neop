@@ -135,6 +135,18 @@ The dashboard probes Core RPC, Core Fulcrum, Knots Fulcrum, and the Knots RPC tu
 
 Knots on StartOS is observed from here. Scoop does not stop that host.
 
+## Pair the phone (QR)
+
+The **Pair the phone** panel on **Stack** shows a QR for the [Android app](../android/README.md): the Knots node's RPC address and login, so the phone does not need them typed in. The app reads it with its own camera scanner, or the phone's camera app opens it as a `neop://pair` link. Either way it only fills the app's Settings form. Connecting takes a tap on Save.
+
+- The address comes from the Knots node URL in the stack file. A loopback host (`127.0.0.1`) becomes this PC's LAN address, since the phone cannot reach the PC's loopback. If the PC has several, pick one or type it. Scoop checks from this PC that something answers there and says so when nothing does.
+- The login comes from `rpcUser` / `rpcPassword` in the stack file, or the node's cookie file. **The QR carries the password.** Anyone who sees or photographs it can call that node's RPC. It is shown on request and hides after two minutes.
+- The password is only inside the QR image. The API response (`POST /api/stack/pair`, local-only, `no-store`) never contains it, and nothing logs it.
+- The app refuses plain `http://` to anything but LAN, loopback, `.local`, link-local and CGNAT addresses. Scoop flags those before it draws a code.
+- To limit what a lost phone can do, give the phone its own `rpcauth` login with `rpcwhitelist` for `getblockchaininfo,getnetworkinfo,getpeerinfo,getmempoolinfo,uptime` (add `rpcwhitelistdefault=0`), and put that login in the stack file for the QR, or type the address by hand.
+
+Link format (v1): `neop://pair?v=1&url=<url>&user=<user>&pass=<password>`, each value URL-encoded.
+
 ## Linking a Sparrow (or Shrike) wallet
 
 A **wallet** in Scoop is an xpub plus derivation path (a collection of addresses). An

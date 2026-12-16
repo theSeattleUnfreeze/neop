@@ -25,6 +25,7 @@ fun DashboardScreen(
     stagedExports: Int,
     onRefresh: () -> Unit,
     onOpenSettings: () -> Unit,
+    onScan: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val nowMs by produceState(System.currentTimeMillis()) {
@@ -40,7 +41,8 @@ fun DashboardScreen(
         if (!state.configured) {
             Section("No node configured") {
                 Text("Point the app at a Knots node on your network to see its peers and chain state.")
-                Button(onClick = onOpenSettings) { Text("Set up connection") }
+                Button(onClick = onScan) { Text("Scan QR from Scoop") }
+                OutlinedButton(onClick = onOpenSettings) { Text("Enter it by hand") }
             }
         } else {
             ConnectionCard(state, nowMs, onRefresh)

@@ -42,6 +42,10 @@ rpcallowip=192.168.0.0/16
 
 In the app: Settings, URL `http://<pc-lan-ip>:48332`, user, password. RPC is plain HTTP, so the app only allows `http://` to loopback, `.local`, RFC 1918, link-local and CGNAT addresses. Anything else needs `https://`. Hostnames are never resolved to decide; a public name over `http://` is refused.
 
+Or scan it: Scoop's **Stack** page has a **Pair the phone** panel that shows the address and login as a QR. In the app use Settings, Scan QR (or Scan QR on the empty Node tab). The camera app also works: the code is a `neop://pair?v=1&url=…&user=…&pass=…` link. A scan or link only fills the form; check the address and tap Save and connect. The scanner is ZXing (`zxing-android-embedded`), not Google Play services. See [docs/scoop.md](../docs/scoop.md#pair-the-phone-qr) for what the code carries and why to hide it after use.
+
+For a lost-phone limit, make the phone its own read-only login: `rpcauth=…` plus `rpcwhitelist=<user>:getblockchaininfo,getnetworkinfo,getpeerinfo,getmempoolinfo,uptime` and `rpcwhitelistdefault=0` on the node.
+
 No node handy: `python3 tools/mock_node.py` serves synthetic data (user and password `neop`). From the Android emulator use `http://10.0.2.2:48332`.
 
 ## Export format (schema 1)

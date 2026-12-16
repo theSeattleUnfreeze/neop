@@ -17,7 +17,7 @@ function authHeader(user: string, password: string): string {
   return `Basic ${Buffer.from(`${user}:${password}`).toString("base64")}`;
 }
 
-function credentials(cookieFile: string, rpcUser: string, rpcPassword: string): { user: string; password: string } | null {
+export function credentials(cookieFile: string, rpcUser: string, rpcPassword: string): { user: string; password: string } | null {
   if (rpcUser && rpcPassword) return { user: rpcUser, password: rpcPassword };
   if (!cookieFile || !fs.existsSync(cookieFile)) return null;
   const raw = fs.readFileSync(cookieFile, "utf8").trim();
